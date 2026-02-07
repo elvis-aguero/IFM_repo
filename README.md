@@ -10,19 +10,17 @@ This repository contains MATLAB code and manuscript sources for finite-element s
 
 ## Confirmed Run Entrypoints
 
-Both case folders use `Runner.m` as entry script:
+Both case folders use `Runner.m` as an orchestration script:
 
-- `Sp_01_relax_over_100/Runner.m` calls:
+- `Sp_01_relax_over_100/Runner.m:5` to `Sp_01_relax_over_100/Runner.m:9` runs:
   - `Nodes_ini_and_constants_IFM_v09`
   - `mesh_maker_split_v05`
   - `looper_IFM_v43`
   - `looper_IFM_v43_hs01`
   - `looper_IFM_v43_hs02`
-- `Sp_02_relax_0/Runner.m` calls the same sequence plus:
-  - `looper_IFM_v43_hs03`
-  - `looper_IFM_v43_hs04`
+- `Sp_02_relax_0/Runner.m:5` to `Sp_02_relax_0/Runner.m:11` runs the same sequence plus `looper_IFM_v43_hs03` and `looper_IFM_v43_hs04`.
 
-If you are running this code in MATLAB, enter the case folder and run `Runner`.
+For normal usage: enter the case folder and run `Runner`.
 
 ## User Guide: Run One Simulation (Practical)
 
@@ -51,13 +49,13 @@ matlab -batch "cd('/path/to/IFM_repo/Sp_01_relax_over_100'); Runner"
 
 ### 3) What `Runner` does
 
-`Runner.m` executes this sequence:
+`Runner.m` calls five scripts with distinct roles. For `Sp_01_relax_over_100`, this is what each one does in practice:
 
-1. `Nodes_ini_and_constants_IFM_v09` (builds physical/dimensionless constants and initialization `.mat` files)
-2. `mesh_maker_split_v05` (builds mesh/connectivity/quadrature `.mat` files)
-3. `looper_IFM_v43`
-4. `looper_IFM_v43_hs01`
-5. `looper_IFM_v43_hs02`
+1. `Nodes_ini_and_constants_IFM_v09`: builds the simulation setup state and writes it to many `.mat` files. It defines dimensional constants and initial configuration (`Sp_01_relax_over_100/Nodes_ini_and_constants_IFM_v09.m:5`, `Sp_01_relax_over_100/Nodes_ini_and_constants_IFM_v09.m:25`), IFM coefficients (`Sp_01_relax_over_100/Nodes_ini_and_constants_IFM_v09.m:68`), dimensionless groups (`Sp_01_relax_over_100/Nodes_ini_and_constants_IFM_v09.m:140`), and initial spine/node geometry seeds (`Sp_01_relax_over_100/Nodes_ini_and_constants_IFM_v09.m:215`, `Sp_01_relax_over_100/Nodes_ini_and_constants_IFM_v09.m:447`).
+2. `mesh_maker_split_v05`: converts those setup quantities into FEM-ready indexing and integration data. It computes near/far sizes (`Sp_01_relax_over_100/mesh_maker_split_v05.m:30`, `Sp_01_relax_over_100/mesh_maker_split_v05.m:33`), constructs element-to-node/connectivity maps (`Sp_01_relax_over_100/mesh_maker_split_v05.m:72`, `Sp_01_relax_over_100/mesh_maker_split_v05.m:265`), creates boundary and residual index sets (`Sp_01_relax_over_100/mesh_maker_split_v05.m:617`, `Sp_01_relax_over_100/mesh_maker_split_v05.m:1352`), and stores pressure-limit/contact-line node identifiers (`Sp_01_relax_over_100/mesh_maker_split_v05.m:1552`, `Sp_01_relax_over_100/mesh_maker_split_v05.m:1554`).
+3. `looper_IFM_v43`: performs the startup phase (one implicit-Euler step) and initializes history/state files. It sets startup time-step controls (`Sp_01_relax_over_100/looper_IFM_v43.m:8`, `Sp_01_relax_over_100/looper_IFM_v43.m:23`), initializes unknown fields (`Sp_01_relax_over_100/looper_IFM_v43.m:304`, `Sp_01_relax_over_100/looper_IFM_v43.m:367`), solves nonlinear systems via residual/Jacobian assembly (`Sp_01_relax_over_100/looper_IFM_v43.m:578`, `Sp_01_relax_over_100/looper_IFM_v43.m:772`), writes per-step outputs (`Sp_01_relax_over_100/looper_IFM_v43.m:1559`, `Sp_01_relax_over_100/looper_IFM_v43.m:1576`), and finalizes a startup `delta_t` check (`Sp_01_relax_over_100/looper_IFM_v43.m:1701`, `Sp_01_relax_over_100/looper_IFM_v43.m:1705`).
+4. `looper_IFM_v43_hs01`: continues the run with variable-step BDF2 and moderate angle-change limits (max/min set at `1°` and `0.1°` in radians; `Sp_01_relax_over_100/looper_IFM_v43_hs01.m:14`, `Sp_01_relax_over_100/looper_IFM_v43_hs01.m:16`). It reloads restart history (`Sp_01_relax_over_100/looper_IFM_v43_hs01.m:10`, `Sp_01_relax_over_100/looper_IFM_v43_hs01.m:11`), adapts `delta_t` and BDF2 coefficients (`Sp_01_relax_over_100/looper_IFM_v43_hs01.m:542`, `Sp_01_relax_over_100/looper_IFM_v43_hs01.m:553`), solves with BDF2 residual/Jacobian (`Sp_01_relax_over_100/looper_IFM_v43_hs01.m:605`, `Sp_01_relax_over_100/looper_IFM_v43_hs01.m:805`), and saves updated histories (`Sp_01_relax_over_100/looper_IFM_v43_hs01.m:1588`, `Sp_01_relax_over_100/looper_IFM_v43_hs01.m:1617`).
+5. `looper_IFM_v43_hs02`: same solver structure as `hs01`, but with tighter angle-change limits for a stricter phase (max/min set at `0.2°` and `0.02°`; `Sp_01_relax_over_100/looper_IFM_v43_hs02.m:14`, `Sp_01_relax_over_100/looper_IFM_v43_hs02.m:16`). It uses the same BDF2 residual/Jacobian path (`Sp_01_relax_over_100/looper_IFM_v43_hs02.m:605`, `Sp_01_relax_over_100/looper_IFM_v43_hs02.m:805`) and writes the same core output vectors/files (`Sp_01_relax_over_100/looper_IFM_v43_hs02.m:1588`, `Sp_01_relax_over_100/looper_IFM_v43_hs02.m:1617`).
 
 ### 4) What files you should expect after a run
 
